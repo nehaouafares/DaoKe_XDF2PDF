@@ -1,3 +1,7 @@
+it is WORK 100%
+https://www.google.com/url?sa=t&source=web&rct=j&url=https%3A%2F%2Fwusheji.net%2Fexplore%2Fbird%2Fdownload.html&ved=0CBcQjRxqFwoTCPii27aLrpgDFQAAAAAdAAAAABA3&opi=89978449
+https://www.doc88.com/
+https://reader.doc88.com/
 # DocBox XDF → PDF
 
 Convertit les documents DocBox (`.xdf`, ou dossiers du cache `AppData\Local\DocBox\<id>`) en **PDF vectoriel**
