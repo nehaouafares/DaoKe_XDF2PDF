@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Extracteur / décodeur de conteneurs DocBox *.xdf (magic 'xdf4').
+"""Extracteur / décodeur de conteneurs DocBox *.xdf (magic 'xdf4' ou 'xdf5ebt').
 
 Usage : python xdf_extract.py fichier.xdf [dossier_sortie]
 
-Disposition du conteneur (little-endian), vérifiée sur 3 .xdf + le cache DocBox :
+Disposition du conteneur XDF4 (little-endian), vérifiée sur 3 .xdf + le cache DocBox :
   0x00  "xdf4" | u32 nb_entrées | u32 version(=4) | zéros jusqu'à 0x39
   0x39  table, par entrée : u32 flags | u32 A | u32 B | u32 crc32 | u64 FILETIME | nom\\0
   puis 4 octets (u32, rôle non élucidé), puis les entrées contiguës :
@@ -35,10 +35,23 @@ def filetime(v):
 
 
 def parse(data):
-    if data[:4] != b"xdf4":
-        raise ValueError("magic 'xdf4' absent")
-    count, version = struct.unpack_from("<II", data, 4)
-    pos, entries = HDR, []
+    if data[:4] == b"xdf4":
+        count, version = struct.unpack_from("<II", data, 4)
+        pos = HDR
+    elif data.startswith(b"xdf5ebt\0"):
+        # L'identifiant et les métadonnées ont chacun une longueur variable.
+        try:
+            base = 16 + struct.unpack_from("<I", data, 8)[0]
+            count, version = struct.unpack_from("<II", data, base)
+            pos = base + HDR
+            pos += struct.unpack_from("<I", data, pos - 4)[0]
+        except struct.error as exc:
+            raise ValueError("en-tête XDF5 tronqué") from exc
+        if version != 5 or pos + 4 > len(data):
+            raise ValueError("en-tête XDF5 invalide")
+    else:
+        raise ValueError("signature XDF inconnue")
+    entries = []
     for _ in range(count):
         flags, packed, size, crc, ft = struct.unpack_from("<IIIIQ", data, pos)
         end = data.index(b"\0", pos + 24)
